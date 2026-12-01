@@ -62,7 +62,8 @@
 | `ymm4` | ゆっくりMovieMaker4 の立ち絵素材 |
 | `psdtoolkit` | AviUtl + PSDToolKit 用の素材 |
 
-- 各形式の中身（フォルダ構成、ファイル名）は【未決定】（要件定義書 6章）。
+- `ymm4` の中身（フォルダ構成、ファイル名）は要件定義書 6.1 のとおり【確定】。
+- `psdtoolkit` の中身（PSD のレイヤー構成）は【未決定】（要件定義書 6.2）。
 
 ### 4.3 `check_status`（`characters.check_status`）
 
@@ -156,6 +157,6 @@ UNIQUE (character_id, part_type)
 ## 6. 未決定事項
 
 - MVP で DB を使うか（要件定義書 8章）
-- `export_format` ごとの素材の中身（要件定義書 6章）
+- `psdtoolkit` 形式の素材の中身（要件定義書 6.2）
 - `background_tolerance` の初期値
 - 書き出す段階の数（`exports.settings` の中身、要件定義書 4章）
