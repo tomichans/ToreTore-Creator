@@ -2,14 +2,17 @@
 
 import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { AdjustPanel } from "./adjust-panel";
+import { ExportPanel } from "./export-panel";
 import { CanvasView, type CanvasMode } from "./canvas-view";
 import type { Selection } from "./parts-overlay";
 import { StepsPanel } from "./steps-panel";
 import { detectBackgroundColor, hexToRgb, removeBackground, rgbToHex } from "@/lib/background";
 import { nameFromFileName, type Character } from "@/lib/character";
-import { DEFAULT_BACKGROUND_TOLERANCE, DEFAULT_STAGE_COUNTS, NUDGE_STEP, NUDGE_STEP_LARGE } from "@/lib/config";
+import { DEFAULT_BACKGROUND_TOLERANCE, NUDGE_STEP, NUDGE_STEP_LARGE } from "@/lib/config";
 import { animatedExpression, DEFAULT_EXPRESSION, type Expression } from "@/lib/expression";
 import { checkImageFile, decodeImageFile } from "@/lib/image-file";
+import { buildZip, canvasRenderer, downloadBlob } from "@/lib/export-zip";
+import { DEFAULT_EXPORT_SETTINGS, planYmm4Export, safeName, type ExportSettings } from "@/lib/ymm4-export";
 import { copyGeometry, createDefaultParts, moveAll, movePart, setShape, updatePart, type Parts } from "@/lib/parts";
 
 /** 1画面のエディタ（要件定義書 5章）。左に手順、中央にキャンバス、右に調整パネル。 */
@@ -27,6 +30,8 @@ export function Editor() {
   const [expression, setExpression] = useState<Expression>(DEFAULT_EXPRESSION);
   const [playing, setPlaying] = useState(false);
   const [playTime, setPlayTime] = useState(0);
+  const [exportSettings, setExportSettings] = useState<ExportSettings>(DEFAULT_EXPORT_SETTINGS);
+  const [exportProgress, setExportProgress] = useState<{ done: number; total: number } | null>(null);
 
   // 「動かしてみる」の間は、毎フレーム時間を進めて、まばたきと口パクを足す
   useEffect(() => {
@@ -41,8 +46,8 @@ export function Editor() {
     return () => cancelAnimationFrame(frame);
   }, [playing]);
   const shownExpression = useMemo(
-    () => (playing ? animatedExpression(expression, playTime, DEFAULT_STAGE_COUNTS.mouthStages) : expression),
-    [playing, expression, playTime],
+    () => (playing ? animatedExpression(expression, playTime, exportSettings.mouthStages) : expression),
+    [playing, expression, playTime, exportSettings.mouthStages],
   );
 
   const loadFile = useCallback(async (file: File) => {
@@ -97,6 +102,23 @@ export function Editor() {
     [source, update],
   );
 
+  // YMM4「動く立ち絵」向けの ZIP を作ってダウンロードする（要件定義書 6.1）
+  const exportZip = useCallback(async () => {
+    if (!result || !parts || !character) return;
+    const frames = planYmm4Export(character.name, exportSettings);
+    setExportProgress({ done: 0, total: frames.length });
+    setError(null);
+    try {
+      const zip = await buildZip(frames, canvasRenderer(result, parts), (done, total) => setExportProgress({ done, total }));
+      const blob = await zip.generateAsync({ type: "blob" });
+      downloadBlob(blob, `${safeName(character.name, "キャラクター")}_YMM4.zip`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "書き出しに失敗しました。");
+    } finally {
+      setExportProgress(null);
+    }
+  }, [result, parts, character, exportSettings]);
+
   // 矢印キーで、選んでいるパーツを少しずつ動かす（Shift で大きく）。Esc で選択を外す。
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -122,7 +144,16 @@ export function Editor() {
 
   return (
     <div className="grid h-full grid-cols-[340px_1fr_300px]">
-      <StepsPanel onFile={loadFile} loading={loading} error={error} hasImage={!!source} />
+      <StepsPanel onFile={loadFile} loading={loading} error={error} hasImage={!!source}>
+        <ExportPanel
+          settings={exportSettings}
+          onChange={setExportSettings}
+          characterName={character?.name ?? ""}
+          ready={!!result && !!parts && !!character}
+          progress={exportProgress}
+          onExport={exportZip}
+        />
+      </StepsPanel>
       <CanvasView
         source={source}
         result={result}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { Button } from "./ui/button";
 import { ACCEPTED_IMAGE_TYPES } from "@/lib/config";
 import { buildPrompt, PROMPT_BACKGROUNDS, type PromptBackground } from "@/lib/prompt";
@@ -10,10 +10,12 @@ type Props = {
   loading: boolean;
   error: string | null;
   hasImage: boolean;
+  /** 最後の手順（書き出し）の欄 */
+  children?: ReactNode;
 };
 
 /** 左側：使用手順（要件定義書 3.2） */
-export function StepsPanel({ onFile, loading, error, hasImage }: Props) {
+export function StepsPanel({ onFile, loading, error, hasImage, children }: Props) {
   const [background, setBackground] = useState<PromptBackground>("green");
   const [copied, setCopied] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -102,6 +104,8 @@ export function StepsPanel({ onFile, loading, error, hasImage }: Props) {
           <li>目・まぶた・眉・口を1つずつ選んで、位置と大きさを整える</li>
         </ul>
       </section>
+
+      {children}
     </aside>
   );
 }
