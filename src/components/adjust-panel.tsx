@@ -1,9 +1,13 @@
 "use client";
 
+import { ExpressionPanel } from "./expression-panel";
+import { ShapePicker } from "./shape-picker";
 import { Button } from "./ui/button";
 import type { Selection } from "./parts-overlay";
 import type { Character } from "@/lib/character";
 import { MAX_BACKGROUND_TOLERANCE } from "@/lib/config";
+import type { Expression } from "@/lib/expression";
+import type { ShapedPartType } from "@/lib/shapes";
 import {
   boundsOf,
   moveAll,
@@ -29,9 +33,15 @@ type Props = {
   linkEyelids: boolean;
   onLinkEyelidsChange: (link: boolean) => void;
   onResetParts: () => void;
+  onShapeChange: (type: ShapedPartType, shapeId: string) => void;
+  onIrisColorChange: (color: string) => void;
+  expression: Expression;
+  onExpressionChange: (expression: Expression) => void;
+  playing: boolean;
+  onPlayingChange: (playing: boolean) => void;
 };
 
-/** 右側：調整パネル。背景除去の設定と、顔パーツの位置・大きさ。 */
+/** 右側：調整パネル。背景除去の設定、顔パーツの位置・大きさ・形、表情のプレビュー。 */
 export function AdjustPanel({
   character,
   onChange,
@@ -45,6 +55,12 @@ export function AdjustPanel({
   linkEyelids,
   onLinkEyelidsChange,
   onResetParts,
+  onShapeChange,
+  onIrisColorChange,
+  expression,
+  onExpressionChange,
+  playing,
+  onPlayingChange,
 }: Props) {
   return (
     <aside className="flex h-full flex-col gap-5 overflow-y-auto border-l border-zinc-200 bg-white p-5">
@@ -119,6 +135,15 @@ export function AdjustPanel({
               linkEyelids={linkEyelids}
               onLinkEyelidsChange={onLinkEyelidsChange}
               onReset={onResetParts}
+            />
+          )}
+          {parts && <ShapePicker parts={parts} onShapeChange={onShapeChange} onIrisColorChange={onIrisColorChange} />}
+          {parts && (
+            <ExpressionPanel
+              expression={expression}
+              onChange={onExpressionChange}
+              playing={playing}
+              onPlayingChange={onPlayingChange}
             />
           )}
         </>

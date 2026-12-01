@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type DragEvent, type MouseEvent } from "re
 import { PartsOverlay, type Selection } from "./parts-overlay";
 import type { Pixels } from "@/lib/background";
 import { drawParts } from "@/lib/draw-parts";
+import type { Expression } from "@/lib/expression";
 import type { Parts } from "@/lib/parts";
 
 export type CanvasMode = "result" | "original";
@@ -18,6 +19,8 @@ type Props = {
   onPick: (x: number, y: number) => void;
   onFile: (file: File) => void;
   parts: Parts | null;
+  /** プレビューする表情 */
+  expression: Expression;
   showParts: boolean;
   onShowPartsChange: (show: boolean) => void;
   selection: Selection;
@@ -36,6 +39,7 @@ export function CanvasView({
   onPick,
   onFile,
   parts,
+  expression,
   showParts,
   onShowPartsChange,
   selection,
@@ -79,8 +83,8 @@ export function CanvasView({
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    if (parts && showParts) drawParts(ctx, parts);
-  }, [source, parts, showParts]);
+    if (parts && showParts) drawParts(ctx, parts, expression);
+  }, [source, parts, showParts, expression]);
 
   const handleDrop = (e: DragEvent) => {
     e.preventDefault();
