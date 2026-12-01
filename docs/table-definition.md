@@ -117,9 +117,11 @@
 | `width` | real | yes |  | 幅 |
 | `height` | real | yes |  | 高さ |
 | `spacing` | real | no |  | 左右のパーツの間隔（目・まぶた・眉） |
-| `style` | jsonb | yes |  | 見た目の設定（線の色・太さ、塗りの色、黒目の大きさなど）。`DEFAULT '{}'` |
+| `style` | jsonb | yes |  | 見た目の設定（形の種類 `shape`、線の色 `lineColor`・太さ `lineWidth`、黒目の色 `irisColor`）。`DEFAULT '{}'` |
 | `created_at` | timestamptz | yes |  | 作成日時 |
 | `updated_at` | timestamptz | yes |  | 更新日時 |
+
+- `style.shape` は形の id（要件定義書 4.1）。まぶた（`eyelids`）は目の形に合わせるので持たない。
 
 **制約**
 
