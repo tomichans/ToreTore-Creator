@@ -30,3 +30,55 @@ export const EDGE_BAND_WIDTH = 2;
  * JPEG は色の情報を粗く持つため、輪郭線の内側数 px まで背景色がにじむ（試作画像では 3〜4px）。
  */
 export const DESPILL_BAND_WIDTH = 4;
+
+/**
+ * 書き出すときの段階の数の初期値（要件定義書 4章【確定】）。
+ * アプリ内で変えられるようにする（調整の UI はスライス3・4で追加する）。
+ */
+export const DEFAULT_STAGE_COUNTS = {
+  /** 黒目の位置：中央・上・下・左・右 */
+  pupilPositions: 5,
+  /** まぶた：開・半目・閉 */
+  eyelidStages: 3,
+  /** 眉の角度：-30°・-15°・0°・+15°・+30° */
+  eyebrowAngles: [-30, -15, 0, 15, 30],
+  /** 口：閉・小・中・全開 */
+  mouthStages: 4,
+} as const;
+
+/**
+ * パーツの初期配置に使う、顔の範囲の目安（画像の幅・高さに対する割合）。
+ * 2〜3頭身・正面・全身の画像（要件定義書 3.1）で、顔がだいたいこのあたりに来る想定。
+ * 試作画像（Gemini、848×1264）の顔の位置から決めた。
+ * AI による位置の提案（スライス5）ができたら、そちらの `face_box` を使う。
+ */
+export const DEFAULT_FACE_BOX_RATIO = {
+  centerX: 0.5,
+  centerY: 0.28,
+  width: 0.34,
+  height: 0.25,
+} as const;
+
+/**
+ * 顔の範囲に対する、各パーツの初期位置と大きさ（顔の幅・高さに対する割合）。
+ * y は顔の上端からの割合。spacing は左右のパーツの中心どうしの距離（顔の幅に対する割合）。
+ */
+export const DEFAULT_PART_LAYOUT = {
+  eyes: { y: 0.55, width: 0.16, height: 0.2, spacing: 0.42 },
+  eyelids: { y: 0.55, width: 0.16, height: 0.2, spacing: 0.42 },
+  eyebrows: { y: 0.38, width: 0.2, height: 0.06, spacing: 0.42 },
+  mouth: { y: 0.8, width: 0.2, height: 0.08 },
+} as const;
+
+/** パーツの線の色の初期値。プロンプトの「濃いこげ茶の線」（要件定義書 3.3）に合わせる。 */
+export const DEFAULT_LINE_COLOR = "#3b2418";
+
+/** 線の太さの初期値（画像の幅に対する割合）。 */
+export const DEFAULT_LINE_WIDTH_RATIO = 0.006;
+
+/** パーツの幅・高さの最小値（px）。これより小さくするとつかめなくなる。 */
+export const MIN_PART_SIZE = 4;
+
+/** 矢印キーでパーツを動かす量（px）。Shift を押しているときは大きく動かす。 */
+export const NUDGE_STEP = 1;
+export const NUDGE_STEP_LARGE = 10;

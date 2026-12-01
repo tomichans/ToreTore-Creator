@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState, type DragEvent, type MouseEvent } from "react";
+import { PartsOverlay, type Selection } from "./parts-overlay";
 import type { Pixels } from "@/lib/background";
+import { drawParts } from "@/lib/draw-parts";
+import type { Parts } from "@/lib/parts";
 
 export type CanvasMode = "result" | "original";
 
@@ -14,12 +17,49 @@ type Props = {
   picking: boolean;
   onPick: (x: number, y: number) => void;
   onFile: (file: File) => void;
+  parts: Parts | null;
+  showParts: boolean;
+  onShowPartsChange: (show: boolean) => void;
+  selection: Selection;
+  onSelect: (selection: Selection) => void;
+  linkEyelids: boolean;
+  onPartsChange: (parts: Parts) => void;
 };
 
 /** 中央：キャンバス。透過部分は市松模様で見せる。 */
-export function CanvasView({ source, result, mode, onModeChange, picking, onPick, onFile }: Props) {
+export function CanvasView({
+  source,
+  result,
+  mode,
+  onModeChange,
+  picking,
+  onPick,
+  onFile,
+  parts,
+  showParts,
+  onShowPartsChange,
+  selection,
+  onSelect,
+  linkEyelids,
+  onPartsChange,
+}: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const partsCanvasRef = useRef<HTMLCanvasElement>(null);
+  const areaRef = useRef<HTMLDivElement>(null);
   const [dragging, setDragging] = useState(false);
+  const [area, setArea] = useState({ width: 0, height: 0 });
+
+  // 表示する領域の大きさを測って、画像を収まる大きさで見せる（パーツの操作レイヤーと位置を合わせるため）
+  useEffect(() => {
+    const el = areaRef.current;
+    if (!el) return;
+    const observer = new ResizeObserver(([entry]) => {
+      setArea({ width: entry.contentRect.width, height: entry.contentRect.height });
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  const scale = source ? Math.min(area.width / source.width, area.height / source.height) || 0 : 0;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -30,6 +70,17 @@ export function CanvasView({ source, result, mode, onModeChange, picking, onPick
     const ctx = canvas.getContext("2d");
     ctx?.putImageData(new ImageData(new Uint8ClampedArray(pixels.data), pixels.width, pixels.height), 0, 0);
   }, [source, result, mode]);
+
+  useEffect(() => {
+    const canvas = partsCanvasRef.current;
+    if (!canvas || !source) return;
+    canvas.width = source.width;
+    canvas.height = source.height;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (parts && showParts) drawParts(ctx, parts);
+  }, [source, parts, showParts]);
 
   const handleDrop = (e: DragEvent) => {
     e.preventDefault();
@@ -72,15 +123,39 @@ export function CanvasView({ source, result, mode, onModeChange, picking, onPick
               {label}
             </button>
           ))}
+          <label className="ml-4 flex cursor-pointer items-center gap-1.5 text-zinc-600">
+            <input type="checkbox" checked={showParts} onChange={(e) => onShowPartsChange(e.target.checked)} />
+            顔パーツを表示
+          </label>
         </div>
       )}
-      <div className="flex min-h-0 flex-1 items-center justify-center p-6">
+      <div ref={areaRef} className="relative m-6 min-h-0 flex-1">
         {source ? (
-          <canvas
-            ref={canvasRef}
-            onClick={handleClick}
-            className={`checkerboard max-h-full max-w-full object-contain shadow-sm ${picking ? "cursor-crosshair" : ""}`}
-          />
+          <div className="absolute inset-0 flex items-center justify-center">
+            <div
+              className="checkerboard relative shadow-sm"
+              style={{ width: source.width * scale, height: source.height * scale }}
+            >
+              <canvas
+                ref={canvasRef}
+                onClick={handleClick}
+                className={`absolute inset-0 h-full w-full ${picking ? "cursor-crosshair" : ""}`}
+              />
+              <canvas ref={partsCanvasRef} className="pointer-events-none absolute inset-0 h-full w-full" />
+              {parts && showParts && !picking && scale > 0 && (
+                <PartsOverlay
+                  imageWidth={source.width}
+                  imageHeight={source.height}
+                  scale={scale}
+                  parts={parts}
+                  selection={selection}
+                  linkEyelids={linkEyelids}
+                  onSelect={onSelect}
+                  onChange={onPartsChange}
+                />
+              )}
+            </div>
+          </div>
         ) : (
           <div className="flex h-full w-full items-center justify-center rounded-xl border-2 border-dashed border-zinc-300 text-sm text-zinc-500">
             ここに画像をドラッグ＆ドロップ

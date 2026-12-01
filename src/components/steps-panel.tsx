@@ -95,9 +95,12 @@ export function StepsPanel({ onFile, loading, error, hasImage }: Props) {
         </ul>
       </section>
 
-      <section className="flex flex-col gap-1 text-zinc-400">
+      <section className="flex flex-col gap-1">
         <h2 className="text-sm font-bold">4. 顔パーツを配置する</h2>
-        <p className="text-xs">次のスライスで追加します。</p>
+        <ul className="list-disc pl-5 text-xs leading-relaxed text-zinc-600">
+          <li>右のパネルで「全体」を選び、顔パーツをまとめて顔の位置に合わせる</li>
+          <li>目・まぶた・眉・口を1つずつ選んで、位置と大きさを整える</li>
+        </ul>
       </section>
     </aside>
   );

@@ -1,8 +1,20 @@
 "use client";
 
 import { Button } from "./ui/button";
+import type { Selection } from "./parts-overlay";
 import type { Character } from "@/lib/character";
 import { MAX_BACKGROUND_TOLERANCE } from "@/lib/config";
+import {
+  boundsOf,
+  moveAll,
+  PART_LABELS,
+  PART_TYPES,
+  scaleAll,
+  updatePart,
+  type Part,
+  type Parts,
+  type PartType,
+} from "@/lib/parts";
 
 type Props = {
   character: Character | null;
@@ -10,10 +22,30 @@ type Props = {
   onAutoDetect: () => void;
   picking: boolean;
   onPickingChange: (picking: boolean) => void;
+  parts: Parts | null;
+  onPartsChange: (parts: Parts) => void;
+  selection: Selection;
+  onSelect: (selection: Selection) => void;
+  linkEyelids: boolean;
+  onLinkEyelidsChange: (link: boolean) => void;
+  onResetParts: () => void;
 };
 
-/** 右側：調整パネル。スライス1では背景除去の設定だけ。 */
-export function AdjustPanel({ character, onChange, onAutoDetect, picking, onPickingChange }: Props) {
+/** 右側：調整パネル。背景除去の設定と、顔パーツの位置・大きさ。 */
+export function AdjustPanel({
+  character,
+  onChange,
+  onAutoDetect,
+  picking,
+  onPickingChange,
+  parts,
+  onPartsChange,
+  selection,
+  onSelect,
+  linkEyelids,
+  onLinkEyelidsChange,
+  onResetParts,
+}: Props) {
   return (
     <aside className="flex h-full flex-col gap-5 overflow-y-auto border-l border-zinc-200 bg-white p-5">
       <h2 className="text-sm font-bold">調整</h2>
@@ -78,12 +110,136 @@ export function AdjustPanel({ character, onChange, onAutoDetect, picking, onPick
             </p>
           </section>
 
-          <section className="flex flex-col gap-1 text-zinc-400">
-            <h3 className="text-xs font-bold">パーツ（目・まぶた・眉・口）</h3>
-            <p className="text-[11px]">次のスライスで追加します。</p>
-          </section>
+          {parts && (
+            <PartsSection
+              parts={parts}
+              onPartsChange={onPartsChange}
+              selection={selection}
+              onSelect={onSelect}
+              linkEyelids={linkEyelids}
+              onLinkEyelidsChange={onLinkEyelidsChange}
+              onReset={onResetParts}
+            />
+          )}
         </>
       )}
     </aside>
+  );
+}
+
+function PartsSection({
+  parts,
+  onPartsChange,
+  selection,
+  onSelect,
+  linkEyelids,
+  onLinkEyelidsChange,
+  onReset,
+}: {
+  parts: Parts;
+  onPartsChange: (parts: Parts) => void;
+  selection: Selection;
+  onSelect: (selection: Selection) => void;
+  linkEyelids: boolean;
+  onLinkEyelidsChange: (link: boolean) => void;
+  onReset: () => void;
+}) {
+  const choices: [Exclude<Selection, null>, string][] = [["all", "全体"], ...PART_TYPES.map((t) => [t, PART_LABELS[t]] as [PartType, string])];
+  const edit = (type: PartType, patch: Partial<Part>) =>
+    onPartsChange(updatePart(parts, type, (p) => ({ ...p, ...patch }), linkEyelids));
+
+  return (
+    <section className="flex flex-col gap-2">
+      <h3 className="text-xs font-bold text-zinc-700">顔パーツの配置</h3>
+      <p className="text-[11px] leading-relaxed text-zinc-500">
+        キャンバスの枠をドラッグして動かします。角のつまみで大きさ、外側の丸いつまみで左右の間隔を変えます。矢印キーで 1px ずつ（Shift で 10px）動かせます。
+      </p>
+      <div className="grid grid-cols-5 gap-1">
+        {choices.map(([value, label]) => (
+          <button
+            key={value}
+            onClick={() => onSelect(selection === value ? null : value)}
+            className={`rounded-md border px-1 py-1 text-xs ${selection === value ? "border-zinc-900 bg-zinc-900 text-white" : "border-zinc-300 hover:bg-zinc-100"}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <label className="flex cursor-pointer items-center gap-1.5 text-xs text-zinc-700">
+        <input type="checkbox" checked={linkEyelids} onChange={(e) => onLinkEyelidsChange(e.target.checked)} />
+        まぶたを目と一緒に動かす
+      </label>
+
+      {selection === "all" && <AllFields parts={parts} onPartsChange={onPartsChange} />}
+      {selection && selection !== "all" && (
+        <div className="grid grid-cols-2 gap-2">
+          <NumberField label="中心 x" value={parts[selection].x} onChange={(x) => edit(selection, { x })} />
+          <NumberField label="中心 y" value={parts[selection].y} onChange={(y) => edit(selection, { y })} />
+          <NumberField label="幅" value={parts[selection].width} min={4} onChange={(width) => edit(selection, { width })} />
+          <NumberField label="高さ" value={parts[selection].height} min={4} onChange={(height) => edit(selection, { height })} />
+          {parts[selection].spacing !== null && (
+            <NumberField
+              label="左右の間隔"
+              value={parts[selection].spacing!}
+              min={0}
+              onChange={(spacing) => edit(selection, { spacing })}
+            />
+          )}
+        </div>
+      )}
+      {!selection && <p className="text-[11px] text-zinc-500">パーツを選ぶと、数値でも調整できます。</p>}
+
+      <Button variant="ghost" className="self-start text-xs" onClick={onReset}>
+        初期位置に戻す
+      </Button>
+    </section>
+  );
+}
+
+/** 「全体」を選んだとき：まとめて動かす・拡大縮小する */
+function AllFields({ parts, onPartsChange }: { parts: Parts; onPartsChange: (parts: Parts) => void }) {
+  const b = boundsOf(parts);
+  const cx = b.x + b.width / 2;
+  const cy = b.y + b.height / 2;
+  return (
+    <div className="grid grid-cols-2 gap-2">
+      <NumberField label="中心 x" value={cx} onChange={(x) => onPartsChange(moveAll(parts, x - cx, 0))} />
+      <NumberField label="中心 y" value={cy} onChange={(y) => onPartsChange(moveAll(parts, 0, y - cy))} />
+      <NumberField
+        label="全体の幅"
+        value={b.width}
+        min={10}
+        onChange={(w) => b.width > 0 && onPartsChange(scaleAll(parts, w / b.width, { x: cx, y: cy }))}
+      />
+    </div>
+  );
+}
+
+function NumberField({
+  label,
+  value,
+  min,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  min?: number;
+  onChange: (value: number) => void;
+}) {
+  return (
+    <label className="flex flex-col gap-0.5 text-[11px] text-zinc-600">
+      {label}
+      <input
+        type="number"
+        value={Math.round(value)}
+        min={min}
+        step={1}
+        onChange={(e) => {
+          const v = Number(e.target.value);
+          if (e.target.value !== "" && Number.isFinite(v)) onChange(min === undefined ? v : Math.max(min, v));
+        }}
+        className="rounded-md border border-zinc-300 px-2 py-1 text-sm tabular-nums"
+      />
+    </label>
   );
 }
