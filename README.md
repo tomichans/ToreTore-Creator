@@ -3,7 +3,7 @@
 キャラクター画像を1枚読み込むだけで、目・まぶた・眉・口を動かせる「しゃべるキャラクター」のパーツ素材を作る Web アプリです。
 書き出した素材は、AviUtl（PSDToolKit）やゆっくりMovieMaker で動画編集に使えます。
 
-> 開発中です。いまは画像の読み込み・背景色の除去・顔パーツの配置・形の選択と表情のプレビューまで動きます（スライス3）。
+> 開発中です。いまは画像の読み込み・背景色の除去・顔パーツの配置・形の選択と表情のプレビュー、ゆっくりMovieMaker4 向けの素材の書き出しまで動きます（スライス4）。
 
 - 要件定義書：[docs/requirements.md](docs/requirements.md)／テーブル定義書：[docs/table-definition.md](docs/table-definition.md)
 
