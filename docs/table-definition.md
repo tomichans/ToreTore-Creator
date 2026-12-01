@@ -5,8 +5,8 @@
 - **【確定】**：決定済み。そのとおりに作成する。
 - **【未決定】**：まだ決まっていない。第6章に一覧がある。
 
-> MVP で DB を使うかどうかは【未決定】です（要件定義書 8章）。
-> 使う場合、または一般公開の準備をするときに、この定義で作成します。
+> MVP では DB を使わず、ブラウザ内に保存します【確定】（要件定義書 8章）。
+> 一般公開の準備をするときに、この定義で作成します。
 
 ---
 
@@ -96,12 +96,14 @@
 | `image_width` | integer | yes |  | 画像の幅（px） |
 | `image_height` | integer | yes |  | 画像の高さ（px） |
 | `background_color` | text | no |  | 抜く背景色（`#00ff00` 形式） |
-| `background_tolerance` | integer | yes |  | 背景色とみなす色の許容幅。`DEFAULT 30`【未決定】 |
+| `background_tolerance` | integer | yes |  | 背景色とみなす色の許容幅。`DEFAULT 30`【確定】 |
 | `face_box` | jsonb | no |  | 顔の範囲 `{x, y, width, height}` |
 | `check_status` | enum | yes |  | 画像の条件チェックの結果（4.3参照）。`DEFAULT 'unchecked'` |
 | `check_result` | jsonb | no |  | AI による確認の詳細（不合格の理由など） |
 | `created_at` | timestamptz | yes |  | 作成日時 |
 | `updated_at` | timestamptz | yes |  | 更新日時 |
+
+- `background_tolerance` の初期値 30【確定】：Gemini の JPEG 画像は背景との境目に圧縮のノイズが出るため、少し広めにする。アプリ内で変えられる。
 
 ### 5.3 character_parts（パーツ）
 
@@ -156,7 +158,4 @@ UNIQUE (character_id, part_type)
 
 ## 6. 未決定事項
 
-- MVP で DB を使うか（要件定義書 8章）
 - `psdtoolkit` 形式の素材の中身（要件定義書 6.2）
-- `background_tolerance` の初期値
-- 書き出す段階の数（`exports.settings` の中身、要件定義書 4章）
