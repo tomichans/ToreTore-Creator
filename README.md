@@ -59,6 +59,8 @@ npm test         # Vitest
 npm run lint
 ```
 
+画面の操作や見た目は、スライスごとの手順書で手動で確かめます：[docs/local-check/](docs/local-check/)
+
 ## 開発の進め方
 
 要件定義書の第0章（実装ルール）に従い、機能単位で PR を出して進めます。
