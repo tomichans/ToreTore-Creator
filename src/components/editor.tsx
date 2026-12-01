@@ -1,13 +1,15 @@
 "use client";
 
-import { useCallback, useDeferredValue, useMemo, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { AdjustPanel } from "./adjust-panel";
 import { CanvasView, type CanvasMode } from "./canvas-view";
+import type { Selection } from "./parts-overlay";
 import { StepsPanel } from "./steps-panel";
 import { detectBackgroundColor, hexToRgb, removeBackground, rgbToHex } from "@/lib/background";
 import { nameFromFileName, type Character } from "@/lib/character";
-import { DEFAULT_BACKGROUND_TOLERANCE } from "@/lib/config";
+import { DEFAULT_BACKGROUND_TOLERANCE, NUDGE_STEP, NUDGE_STEP_LARGE } from "@/lib/config";
 import { checkImageFile, decodeImageFile } from "@/lib/image-file";
+import { copyGeometry, createDefaultParts, moveAll, movePart, updatePart, type Parts } from "@/lib/parts";
 
 /** 1画面のエディタ（要件定義書 5章）。左に手順、中央にキャンバス、右に調整パネル。 */
 export function Editor() {
@@ -17,6 +19,10 @@ export function Editor() {
   const [loading, setLoading] = useState(false);
   const [mode, setMode] = useState<CanvasMode>("result");
   const [picking, setPicking] = useState(false);
+  const [parts, setParts] = useState<Parts | null>(null);
+  const [selection, setSelection] = useState<Selection>(null);
+  const [linkEyelids, setLinkEyelids] = useState(true);
+  const [showParts, setShowParts] = useState(true);
 
   const loadFile = useCallback(async (file: File) => {
     const check = checkImageFile(file);
@@ -36,6 +42,8 @@ export function Editor() {
         backgroundColor: rgbToHex(detectBackgroundColor(pixels)),
         backgroundTolerance: DEFAULT_BACKGROUND_TOLERANCE,
       });
+      setParts(createDefaultParts(pixels.width, pixels.height));
+      setSelection(null);
       setMode("result");
       setPicking(false);
     } catch (e) {
@@ -68,6 +76,29 @@ export function Editor() {
     [source, update],
   );
 
+  // 矢印キーで、選んでいるパーツを少しずつ動かす（Shift で大きく）。Esc で選択を外す。
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!selection || !showParts) return;
+      const target = e.target as HTMLElement | null;
+      if (target && ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)) return;
+      if (e.key === "Escape") {
+        setSelection(null);
+        return;
+      }
+      const step = e.shiftKey ? NUDGE_STEP_LARGE : NUDGE_STEP;
+      const delta = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
+      if (!delta) return;
+      e.preventDefault();
+      const [dx, dy] = delta;
+      setParts((p) =>
+        !p ? p : selection === "all" ? moveAll(p, dx, dy) : updatePart(p, selection, (part) => movePart(part, dx, dy), linkEyelids),
+      );
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [selection, showParts, linkEyelids]);
+
   return (
     <div className="grid h-full grid-cols-[340px_1fr_300px]">
       <StepsPanel onFile={loadFile} loading={loading} error={error} hasImage={!!source} />
@@ -79,6 +110,13 @@ export function Editor() {
         picking={picking}
         onPick={pickColor}
         onFile={loadFile}
+        parts={parts}
+        showParts={showParts}
+        onShowPartsChange={setShowParts}
+        selection={selection}
+        onSelect={setSelection}
+        linkEyelids={linkEyelids}
+        onPartsChange={setParts}
       />
       <AdjustPanel
         character={character}
@@ -86,6 +124,20 @@ export function Editor() {
         onAutoDetect={() => source && update({ backgroundColor: rgbToHex(detectBackgroundColor(source)) })}
         picking={picking}
         onPickingChange={setPicking}
+        parts={parts}
+        onPartsChange={setParts}
+        selection={selection}
+        onSelect={(s) => {
+          setSelection(s);
+          setShowParts(true);
+        }}
+        linkEyelids={linkEyelids}
+        onLinkEyelidsChange={(link) => {
+          setLinkEyelids(link);
+          // 連動に戻したら、まぶたを目の位置にそろえる
+          if (link) setParts((p) => (p ? { ...p, eyelids: copyGeometry(p.eyelids, p.eyes) } : p));
+        }}
+        onResetParts={() => character && setParts(createDefaultParts(character.imageWidth, character.imageHeight))}
       />
     </div>
   );

@@ -41,9 +41,10 @@ const DRAWERS: Record<(typeof DRAW_ORDER)[number], Drawer> = {
     // 黒目は白目の内側だけに描く
     ctx.save();
     ctx.clip();
-    const pr = Math.min(rx, ry) * (part.style.pupilSize ?? 0.55) * 1.6;
+    const prx = rx * (part.style.pupilSize ?? 0.55);
+    const pry = Math.min(prx * 1.2, ry);
     ctx.beginPath();
-    ctx.ellipse(cx, cy, Math.min(pr, rx), Math.min(pr * 1.2, ry), 0, 0, Math.PI * 2);
+    ctx.ellipse(cx, cy, prx, pry, 0, 0, Math.PI * 2);
     ctx.fillStyle = part.style.pupilColor ?? part.style.lineColor;
     ctx.fill();
     ctx.restore();
