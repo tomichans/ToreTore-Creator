@@ -3,7 +3,7 @@
 キャラクター画像を1枚読み込むだけで、目・まぶた・眉・口を動かせる「しゃべるキャラクター」のパーツ素材を作る Web アプリです。
 書き出した素材は、AviUtl（PSDToolKit）やゆっくりMovieMaker で動画編集に使えます。
 
-> 開発前の段階です。いまは要件の簡易版だけがあります。
+> 開発中です。いまは画像の読み込みと背景色の除去まで動きます（スライス1）。
 
 - 要件定義書：[docs/requirements.md](docs/requirements.md)／テーブル定義書：[docs/table-definition.md](docs/table-definition.md)
 
@@ -36,17 +36,28 @@ ToreTore Creator は、1枚の画像から、その素材一式を作ります�
 顔パーツは元の画像から切り出さず、アプリが図形で描きます。
 そのため、元の画像は「のっぺらぼう」で作ってもらいます（切り出した跡を埋める処理がいらなくなり、開発も費用も軽くなるため）。
 
-## 技術スタック（予定）
+## 技術スタック
 
 | レイヤー | 技術 |
 | --- | --- |
 | フレームワーク | Next.js（App Router）、TypeScript |
 | UI | React、Tailwind CSS、shadcn/ui |
-| 描画 | Canvas 2D または PixiJS（未決定） |
+| 描画 | Canvas 2D |
 | AI | Vercel AI SDK（画像の条件チェックとパーツ位置の提案。提供元は差し替え可能） |
 | 書き出し | JSZip |
 | DB・認証 | Supabase（一般公開のときに使う予定） |
 | ホスティング | Vercel |
+
+## 動かし方
+
+Node.js 22 以上が必要です。
+
+```bash
+npm install
+npm run dev      # http://localhost:3000 で開く
+npm test         # Vitest
+npm run lint
+```
 
 ## 開発の進め方
 
