@@ -5,11 +5,13 @@
  */
 import {
   DEFAULT_FACE_BOX_RATIO,
+  DEFAULT_SHAPES,
   DEFAULT_LINE_COLOR,
   DEFAULT_LINE_WIDTH_RATIO,
   DEFAULT_PART_LAYOUT,
   MIN_PART_SIZE,
 } from "./config";
+import { aspectOf, shapeOf, type ShapedPartType } from "./shapes";
 
 /** テーブル定義書 4.1 `part_type` */
 export type PartType = "eyes" | "eyelids" | "eyebrows" | "mouth";
@@ -23,18 +25,16 @@ export const PART_LABELS: Record<PartType, string> = {
   mouth: "口",
 };
 
-/** `character_parts.style`。見た目の設定（描き分けはスライス3で増やす）。 */
+/** `character_parts.style`。見た目の設定。 */
 export type PartStyle = {
   /** 線の色（`#rrggbb`） */
   lineColor: string;
   /** 線の太さ（px） */
   lineWidth: number;
-  /** 塗りの色（目の白目など） */
-  fillColor?: string;
-  /** 黒目の色 */
-  pupilColor?: string;
-  /** 黒目の大きさ（目の幅に対する割合） */
-  pupilSize?: number;
+  /** 形の種類（src/lib/shapes の id）。まぶたは目の形に合わせるので持たない */
+  shape?: string;
+  /** 黒目の色（目だけ）。省略すると形ごとの初期の色 */
+  irisColor?: string;
 };
 
 export type Part = {
@@ -79,27 +79,50 @@ export function defaultFaceBox(imageWidth: number, imageHeight: number): FaceBox
   };
 }
 
-/** 顔の範囲から、パーツの初期配置を作る。 */
+/**
+ * 顔の範囲から、パーツの初期配置を作る。
+ * 高さは、初期の形の縦横比に合わせる（まぶたは目と同じ）。
+ */
 export function createDefaultParts(imageWidth: number, imageHeight: number, face = defaultFaceBox(imageWidth, imageHeight)): Parts {
   const lineWidth = Math.max(2, Math.round(imageWidth * DEFAULT_LINE_WIDTH_RATIO));
-  const make = (partType: PartType, style: Partial<PartStyle> = {}): Part => {
-    const layout: { y: number; width: number; height: number; spacing?: number } = DEFAULT_PART_LAYOUT[partType];
+  const make = (partType: PartType, shapeType: ShapedPartType): Part => {
+    const layout: { y: number; width: number; spacing?: number } = DEFAULT_PART_LAYOUT[partType];
+    const shape = shapeOf(shapeType, DEFAULT_SHAPES[shapeType]);
+    const width = face.width * layout.width;
     return {
       partType,
       x: face.x + face.width / 2,
       y: face.y + face.height * layout.y,
-      width: face.width * layout.width,
-      height: face.height * layout.height,
+      width,
+      height: width * aspectOf(shape),
       spacing: layout.spacing === undefined ? null : face.width * layout.spacing,
-      style: { lineColor: DEFAULT_LINE_COLOR, lineWidth, ...style },
+      style: partType === "eyelids" ? { lineColor: DEFAULT_LINE_COLOR, lineWidth } : { lineColor: DEFAULT_LINE_COLOR, lineWidth, shape: shape.id },
     };
   };
   return {
-    eyes: make("eyes", { fillColor: "#ffffff", pupilColor: DEFAULT_LINE_COLOR, pupilSize: 0.55 }),
-    eyelids: make("eyelids"),
-    eyebrows: make("eyebrows"),
-    mouth: make("mouth"),
+    eyes: make("eyes", "eyes"),
+    eyelids: make("eyelids", "eyes"),
+    eyebrows: make("eyebrows", "eyebrows"),
+    mouth: make("mouth", "mouth"),
   };
+}
+
+/**
+ * 形を変える。高さは新しい形の縦横比に合わせる（幅と中心はそのまま）。
+ * 目の形を変えたときは、まぶたの高さもそろえる（まぶたは目の形で描くため）。
+ */
+export function setShape(parts: Parts, type: ShapedPartType, shapeId: string, linkEyelids: boolean): Parts {
+  const shape = shapeOf(type, shapeId);
+  const next = updatePart(
+    parts,
+    type,
+    (p) => ({ ...p, height: Math.max(MIN_PART_SIZE, p.width * aspectOf(shape)), style: { ...p.style, shape: shape.id } }),
+    linkEyelids,
+  );
+  if (type === "eyes" && !linkEyelids) {
+    next.eyelids = { ...next.eyelids, height: Math.max(MIN_PART_SIZE, next.eyelids.width * aspectOf(shape)) };
+  }
+  return next;
 }
 
 /** パーツの中心。左右対称のパーツは左、右の順に2つ返す。 */

@@ -62,12 +62,21 @@ export const DEFAULT_FACE_BOX_RATIO = {
 /**
  * 顔の範囲に対する、各パーツの初期位置と大きさ（顔の幅・高さに対する割合）。
  * y は顔の上端からの割合。spacing は左右のパーツの中心どうしの距離（顔の幅に対する割合）。
+ * 高さは形の縦横比から決める（src/lib/parts.ts `createDefaultParts`）。
+ * 口の枠は全開の口が入る大きさなので、閉じた口は枠の上のほうに描かれる。
  */
 export const DEFAULT_PART_LAYOUT = {
-  eyes: { y: 0.55, width: 0.16, height: 0.2, spacing: 0.42 },
-  eyelids: { y: 0.55, width: 0.16, height: 0.2, spacing: 0.42 },
-  eyebrows: { y: 0.38, width: 0.2, height: 0.06, spacing: 0.42 },
-  mouth: { y: 0.8, width: 0.2, height: 0.08 },
+  eyes: { y: 0.55, width: 0.15, spacing: 0.42 },
+  eyelids: { y: 0.55, width: 0.15, spacing: 0.42 },
+  eyebrows: { y: 0.36, width: 0.18, spacing: 0.42 },
+  mouth: { y: 0.84, width: 0.16 },
+} as const;
+
+/** 初期の形（src/lib/shapes の id） */
+export const DEFAULT_SHAPES = {
+  eyes: "round",
+  eyebrows: "arch",
+  mouth: "smile",
 } as const;
 
 /** パーツの線の色の初期値。プロンプトの「濃いこげ茶の線」（要件定義書 3.3）に合わせる。 */

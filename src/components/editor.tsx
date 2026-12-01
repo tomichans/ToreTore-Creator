@@ -7,9 +7,10 @@ import type { Selection } from "./parts-overlay";
 import { StepsPanel } from "./steps-panel";
 import { detectBackgroundColor, hexToRgb, removeBackground, rgbToHex } from "@/lib/background";
 import { nameFromFileName, type Character } from "@/lib/character";
-import { DEFAULT_BACKGROUND_TOLERANCE, NUDGE_STEP, NUDGE_STEP_LARGE } from "@/lib/config";
+import { DEFAULT_BACKGROUND_TOLERANCE, DEFAULT_STAGE_COUNTS, NUDGE_STEP, NUDGE_STEP_LARGE } from "@/lib/config";
+import { animatedExpression, DEFAULT_EXPRESSION, type Expression } from "@/lib/expression";
 import { checkImageFile, decodeImageFile } from "@/lib/image-file";
-import { copyGeometry, createDefaultParts, moveAll, movePart, updatePart, type Parts } from "@/lib/parts";
+import { copyGeometry, createDefaultParts, moveAll, movePart, setShape, updatePart, type Parts } from "@/lib/parts";
 
 /** 1画面のエディタ（要件定義書 5章）。左に手順、中央にキャンバス、右に調整パネル。 */
 export function Editor() {
@@ -23,6 +24,26 @@ export function Editor() {
   const [selection, setSelection] = useState<Selection>(null);
   const [linkEyelids, setLinkEyelids] = useState(true);
   const [showParts, setShowParts] = useState(true);
+  const [expression, setExpression] = useState<Expression>(DEFAULT_EXPRESSION);
+  const [playing, setPlaying] = useState(false);
+  const [playTime, setPlayTime] = useState(0);
+
+  // 「動かしてみる」の間は、毎フレーム時間を進めて、まばたきと口パクを足す
+  useEffect(() => {
+    if (!playing) return;
+    let frame = 0;
+    const start = performance.now();
+    const tick = (now: number) => {
+      setPlayTime(now - start);
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [playing]);
+  const shownExpression = useMemo(
+    () => (playing ? animatedExpression(expression, playTime, DEFAULT_STAGE_COUNTS.mouthStages) : expression),
+    [playing, expression, playTime],
+  );
 
   const loadFile = useCallback(async (file: File) => {
     const check = checkImageFile(file);
@@ -111,6 +132,7 @@ export function Editor() {
         onPick={pickColor}
         onFile={loadFile}
         parts={parts}
+        expression={shownExpression}
         showParts={showParts}
         onShowPartsChange={setShowParts}
         selection={selection}
@@ -137,7 +159,26 @@ export function Editor() {
           // 連動に戻したら、まぶたを目の位置にそろえる
           if (link) setParts((p) => (p ? { ...p, eyelids: copyGeometry(p.eyelids, p.eyes) } : p));
         }}
-        onResetParts={() => character && setParts(createDefaultParts(character.imageWidth, character.imageHeight))}
+        onResetParts={() =>
+          character &&
+          setParts((p) => {
+            // 位置と大きさだけを戻し、選んだ形と黒目の色は残す
+            let next = createDefaultParts(character.imageWidth, character.imageHeight);
+            if (!p) return next;
+            for (const type of ["eyes", "eyebrows", "mouth"] as const) {
+              if (p[type].style.shape) next = setShape(next, type, p[type].style.shape, true);
+            }
+            return { ...next, eyes: { ...next.eyes, style: { ...next.eyes.style, irisColor: p.eyes.style.irisColor } } };
+          })
+        }
+        onShapeChange={(type, shapeId) => setParts((p) => (p ? setShape(p, type, shapeId, linkEyelids) : p))}
+        onIrisColorChange={(irisColor) =>
+          setParts((p) => (p ? { ...p, eyes: { ...p.eyes, style: { ...p.eyes.style, irisColor } } } : p))
+        }
+        expression={expression}
+        onExpressionChange={setExpression}
+        playing={playing}
+        onPlayingChange={setPlaying}
       />
     </div>
   );

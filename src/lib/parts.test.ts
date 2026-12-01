@@ -9,9 +9,11 @@ import {
   PART_TYPES,
   resizePart,
   scaleAll,
+  setShape,
   setSpacing,
   updatePart,
 } from "./parts";
+import { aspectOf, eyeShape } from "./shapes";
 import { MIN_PART_SIZE } from "./config";
 
 const W = 848;
@@ -106,5 +108,26 @@ describe("パーツの操作", () => {
     expect(b2.x + b2.width / 2).toBeCloseTo(origin.x);
     expect(scaled.eyes.spacing).toBeCloseTo(parts.eyes.spacing! * 2);
     expect(scaled.eyes.style.lineWidth).toBeCloseTo(parts.eyes.style.lineWidth * 2);
+  });
+});
+
+describe("setShape", () => {
+  const parts = createDefaultParts(W, H);
+
+  it("形を変えると、幅と中心はそのままで、高さが形の縦横比になる", () => {
+    const next = setShape(parts, "eyes", "kira", true);
+    expect(next.eyes.style.shape).toBe("kira");
+    expect(next.eyes.width).toBe(parts.eyes.width);
+    expect(next.eyes.x).toBe(parts.eyes.x);
+    expect(next.eyes.height).toBeCloseTo(parts.eyes.width * aspectOf(eyeShape("kira")));
+  });
+
+  it("目の形を変えると、まぶたの高さもそろう", () => {
+    expect(setShape(parts, "eyes", "jito", true).eyelids.height).toBeCloseTo(parts.eyes.width * aspectOf(eyeShape("jito")));
+    expect(setShape(parts, "eyes", "jito", false).eyelids.height).toBeCloseTo(parts.eyelids.width * aspectOf(eyeShape("jito")));
+  });
+
+  it("まぶたには形を持たせない", () => {
+    expect(parts.eyelids.style.shape).toBeUndefined();
   });
 });
