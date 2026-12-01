@@ -91,3 +91,19 @@ export const MIN_PART_SIZE = 4;
 /** 矢印キーでパーツを動かす量（px）。Shift を押しているときは大きく動かす。 */
 export const NUDGE_STEP = 1;
 export const NUDGE_STEP_LARGE = 10;
+
+/**
+ * 書き出しの段階の数として選べる範囲（まぶた・口）。
+ * 下限 2 は「開」と「閉」。上限は、書き出す枚数が増えすぎないようにするための目安。
+ */
+export const MIN_EXPORT_STAGES = 2;
+export const MAX_EXPORT_STAGES = 8;
+
+/**
+ * YMM4 の中間フレームの番号（`.1`、`.2`…）を、どちらの側から振るか（要件定義書 6.1）。
+ * - "fromClosed"：閉じた側から（`.1` が最も閉じに近い）
+ * - "fromOpen"：開いた側から（`.1` が最も開きに近い）
+ * TODO(未決定): 要件定義書 6.1・第12章。YMM4 に読み込んで確かめるまでの仮置き。
+ * 資料（4.2.1）では閉じた側からと読めるので、そちらにしている。
+ */
+export const YMM4_MIDDLE_FRAME_ORDER: "fromClosed" | "fromOpen" = "fromClosed";

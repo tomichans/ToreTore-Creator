@@ -24,14 +24,23 @@ export const DEFAULT_EXPRESSION: Expression = {
   mouthOpen: 0,
 };
 
-/** 黒目の位置（要件定義書 4章の初期値：中央・上・下・左・右） */
-export const GAZE_POSITIONS = [
+/**
+ * 黒目の位置の1つ分。書き出しでは label がファイル名に入る（`目_中央.png` など、要件定義書 6.1）。
+ * x, y は Expression の gazeX, gazeY と同じ向きと範囲（-1〜1）。
+ */
+export type GazePosition = { id: string; label: string; x: number; y: number };
+
+/**
+ * 黒目の位置（要件定義書 4章の初期値：中央・上・下・左・右）。
+ * スライス5（4.2 案A）で細かい位置を足すときは、この形の要素を増やせばよい。
+ */
+export const GAZE_POSITIONS: readonly GazePosition[] = [
   { id: "center", label: "中央", x: 0, y: 0 },
   { id: "up", label: "上", x: 0, y: -1 },
   { id: "down", label: "下", x: 0, y: 1 },
   { id: "left", label: "左", x: -1, y: 0 },
   { id: "right", label: "右", x: 1, y: 0 },
-] as const;
+];
 
 /** まぶたの段階の開き具合。開いた側から並べる（3段階なら 開・半目・閉 = 1, 0.5, 0）。 */
 export function eyelidStages(count: number): number[] {
