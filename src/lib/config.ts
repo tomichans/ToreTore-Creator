@@ -50,7 +50,7 @@ export const DEFAULT_STAGE_COUNTS = {
  * パーツの初期配置に使う、顔の範囲の目安（画像の幅・高さに対する割合）。
  * 2〜3頭身・正面・全身の画像（要件定義書 3.1）で、顔がだいたいこのあたりに来る想定。
  * 試作画像（Gemini、848×1264）の顔の位置から決めた。
- * AI による位置の提案（スライス5）ができたら、そちらの `face_box` を使う。
+ * AI による位置の提案（スライス6）ができたら、そちらの `face_box` を使う。
  */
 export const DEFAULT_FACE_BOX_RATIO = {
   centerX: 0.5,
